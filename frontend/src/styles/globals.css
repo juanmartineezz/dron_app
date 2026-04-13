@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+  background-color: #0f172a;
+  color: #e2e8f0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+}
+
+#__next {
+  height: 100%;
+  width: 100%;
+}
+
+@layer components {
+  .btn-primary {
+    @apply px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-semibold transition duration-200 cursor-pointer;
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-semibold transition duration-200 cursor-pointer;
+  }
+
+  .card {
+    @apply bg-slate-800 border border-slate-700 rounded-lg p-4 shadow-lg;
+  }
+
+  .status-badge {
+    @apply inline-block px-3 py-1 rounded-full text-sm font-semibold;
+  }
+
+  .status-idle {
+    @apply status-badge bg-green-900 text-green-200;
+  }
+
+  .status-flying {
+    @apply status-badge bg-blue-900 text-blue-200;
+  }
+
+  .status-failed {
+    @apply status-badge bg-red-900 text-red-200;
+  }
+
+  .grid-responsive {
+    @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4;
+  }
+}
+
+/* Leaflet map overrides */
+.leaflet-container {
+  background-color: #1e293b;
+}
+
+.leaflet-popup-content-wrapper {
+  background-color: #1e293b;
+  border-radius: 8px;
+  border: 1px solid #475569;
+  color: #e2e8f0;
+}
+
+.leaflet-popup-tip {
+  background-color: #1e293b;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}

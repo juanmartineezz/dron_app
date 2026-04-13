@@ -1,0 +1,180 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Drone {
+  id                String      @id @default(uuid()) @db.Uuid
+  name              String      @unique
+  model             String
+  batteryLevel      Int         @default(100) @db.SmallInt
+  currentStatus     DroneStatus @default(Idle)
+  currentLatitude   Decimal     @default(0) @db.Decimal(10, 8)
+  currentLongitude  Decimal     @default(0) @db.Decimal(11, 8)
+  maxPayloadKg      Decimal     @db.Decimal(5, 2)
+  speedKmh          Decimal     @default(50) @db.Decimal(5, 2)
+  hubLatitude       Decimal     @db.Decimal(10, 8)
+  hubLongitude      Decimal     @db.Decimal(11, 8)
+  lastHealthCheck   DateTime    @default(now())
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  assignedOrder Order?      @relation("DroneAssignedOrder")
+  telemetry   TelemetryData[]
+  flightRoutes FlightRoute[]
+  auditLogs   AuditLog[]     @relation("DroneAudit")
+  systemEvents SystemEvent[]
+
+  @@index([currentStatus])
+  @@index([batteryLevel])
+}
+
+model Order {
+  id                    String      @id @default(uuid()) @db.Uuid
+  orderNumber           String      @unique
+  customerName          String
+  customerEmail         String
+  pickupLatitude        Decimal     @db.Decimal(10, 8)
+  pickupLongitude       Decimal     @db.Decimal(11, 8)
+  deliveryLatitude      Decimal     @db.Decimal(10, 8)
+  deliveryLongitude     Decimal     @db.Decimal(11, 8)
+  packageWeightKg       Decimal     @db.Decimal(5, 2)
+  orderStatus           OrderStatus @default(Pending)
+  assignedDroneId       String?     @unique @db.Uuid
+  assignedDrone         Drone?      @relation("DroneAssignedOrder", fields: [assignedDroneId], references: [id])
+  weatherCondition      String      @default("Clear")
+  estimatedDeliveryTime DateTime?
+  actualDeliveryTime    DateTime?
+  failureReason         String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  telemetry       TelemetryData[]
+  flightRoute     FlightRoute?
+  auditLogs       AuditLog[]      @relation("OrderAudit")
+  systemEvents    SystemEvent[]
+
+  @@index([orderStatus])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  eventType   String
+  entityType  String
+  entityId    String   @db.Uuid
+  oldState    Json?
+  newState    Json?
+  userId      String?
+  timestamp   DateTime @default(now())
+  details     Json?
+  droneId     String?  @db.Uuid
+  drone       Drone?   @relation("DroneAudit", fields: [droneId], references: [id], onDelete: SetNull)
+  orderId     String?  @db.Uuid
+  order       Order?   @relation("OrderAudit", fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([timestamp])
+}
+
+model NoFlyZone {
+  id                String           @id @default(uuid()) @db.Uuid
+  name              String
+  centerLatitude    Decimal          @db.Decimal(10, 8)
+  centerLongitude   Decimal          @db.Decimal(11, 8)
+  radiusMeters      Decimal          @db.Decimal(10, 2)
+  restrictionLevel  RestrictionLevel @default(Hard)
+  createdAt         DateTime         @default(now())
+  active            Boolean          @default(true)
+}
+
+model TelemetryData {
+  id              String    @id @default(uuid()) @db.Uuid
+  droneId         String    @db.Uuid
+  drone           Drone     @relation(fields: [droneId], references: [id], onDelete: Cascade)
+  orderId         String?   @db.Uuid
+  order           Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  latitude        Decimal   @db.Decimal(10, 8)
+  longitude       Decimal   @db.Decimal(11, 8)
+  altitudeMeters  Decimal?  @db.Decimal(6, 2)
+  speedKmh        Decimal?  @db.Decimal(5, 2)
+  batteryLevel    Int?      @db.SmallInt
+  temperatureCelsius Decimal? @db.Decimal(4, 1)
+  signalStrength  Int?      @db.SmallInt
+  timestamp       DateTime  @default(now())
+
+  @@index([droneId])
+  @@index([timestamp])
+}
+
+model FlightRoute {
+  id                    String    @id @default(uuid())
+  orderId               String    @unique @db.Uuid
+  order                 Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  droneId               String    @db.Uuid
+  drone                 Drone     @relation(fields: [droneId], references: [id], onDelete: SetNull)
+  routeWaypoints        Json      // Array of GPS waypoints
+  distanceKm            Decimal?  @db.Decimal(8, 3)
+  estimatedDurationMinutes Int?
+  actualDurationMinutes Int?
+  optimizedFor          String    @default("Speed")
+  createdAt             DateTime  @default(now())
+
+  @@index([orderId])
+}
+
+model SystemEvent {
+  id            String        @id @default(uuid())
+  eventCategory String
+  eventType     String
+  severity      EventSeverity @default(Info)
+  droneId       String?       @db.Uuid
+  drone         Drone?        @relation(fields: [droneId], references: [id], onDelete: SetNull)
+  orderId       String?       @db.Uuid
+  order         Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  message       String?
+  data          Json?
+  resolved      Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+
+  @@index([createdAt])
+}
+
+enum DroneStatus {
+  Idle
+  FlyingToPickup
+  PickingUp
+  FlyingToDelivery
+  Delivering
+  Returning
+  Charging
+  Maintenance
+  Failed
+}
+
+enum OrderStatus {
+  Pending
+  Assigned
+  InTransit
+  Delivered
+  Failed
+  Cancelled
+}
+
+enum RestrictionLevel {
+  Hard
+  Soft
+}
+
+enum EventSeverity {
+  Info
+  Warning
+  Error
+  Critical
+}
